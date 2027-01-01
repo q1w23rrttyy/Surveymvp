@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 8.11.1
+      - name: Unzip
+        run: unzip -o "SurveyMVP (1).zip"
+      - name: Build
+        working-directory: SurveyMVP
+        run: gradle assembleDebug -Dorg.gradle.jvmargs=-Xmx3g
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp SurveyMVP/app/build/outputs/apk/debug/app-debug.apk SurveyMVP.apk
+          gh release create build-${{ github.run_number }} SurveyMVP.apk --title "SurveyMVP ${{ github.run_number }}" --notes "APK"
